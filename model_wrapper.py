@@ -114,6 +114,8 @@ class ModelWrapper:
             self.model_name_path = f"meta-llama/Llama-2-7b-chat-hf"
         elif self.model_name == 'mistral':
             self.model_name_path = f"mistralai/Mistral-7B-Instruct-v0.2"
+        elif self.model_name == 'gpt2': #!!
+            self.model_name_path = "distilbert/distrilgpt2" #!!
         else:
             raise SystemExit("Unsupported model name: ", model_name)
         self.tokenizer = AutoTokenizer.from_pretrained(
@@ -123,11 +125,29 @@ class ModelWrapper:
             self.model_name_path, use_auth_token=token
         )
         self.model = self.model.to(self.device)
-        self.END_STR = t.tensor(self.tokenizer.encode("[/INST]")[1:]).to(self.device)
+        #!!
+        if self.model_name == "gpt2":
+            eos_id = self.tokenizer.eos_token_id
+            self.END_STR = t.tensor([eos_id]).to(self.device)
+        else:
+            self.END_STR = t.tensor(self.tokenizer.encode("[/INST]")[1:]).to(self.device)
+        #self.END_STR = t.tensor(self.tokenizer.encode("[/INST]")[1:]).to(self.device)
+        #!!
+
+        #!!
+        """
         for i, layer in enumerate(self.model.model.layers):
             self.model.model.layers[i] = BlockOutputWrapper(
                 layer, self.model.lm_head, self.model.model.norm, self.tokenizer
             )
+        """
+        if self.model_name in ("llama-2", "mistral"):
+            for i, layer in enumerate(self.model.model.layers):
+                self.model.model.layers[i] = BlockOutputWrapper(layer, self.model.lm_head, self.model.model.norm, self.tokenizer)
+        elif self.model_name == "gpt2":
+            for i, layer in enumerate(self.model.transformer.h):
+                self.model.transformer.h[i] = BlockOutputWrapper(layer, self.model.lm_head, self.model.transformer.ln_f, self.tokenizer)
+        #!!
 
     def set_save_internal_decodings(self, value: bool):
         for layer in self.model.model.layers:
@@ -199,22 +219,44 @@ class ModelWrapper:
         )
         tokens = t.tensor(tokens).unsqueeze(0).to(self.device)
         return self.get_logits(tokens)
-
+    #!!
+    """
     def get_last_activations(self, layer):
         return self.model.model.layers[layer].activations
 
     def set_add_activations(self, layer, activations, do_projection=False):
         self.model.model.layers[layer].add(activations, do_projection)
+    """
+    def get_last_activations(self, layer):
+        if self.model_name in ("llama-2", "mistral"):
+            return self.model.model.layers[layer].activations
+        return self.model.transformer.h[layer].activations
+
+    def set_add_activations(self, layer, activations, do_projection=False):
+        if self.model_name in ("llama-2", "mistral"):
+            self.model.model.layers[layer].add(activations, do_projection)
+        else:
+            self.model.transformer.h[layer].add(activations, do_projection)
+    #!!
 
     def set_calc_dot_product_with(self, layer, vector):
         self.model.model.layers[layer].calc_dot_product_with = vector
 
     def get_dot_products(self, layer):
         return self.model.model.layers[layer].dot_products
+    #!!
 
+    """
     def reset_all(self):
         for layer in self.model.model.layers:
             layer.reset()
+    """
+    def reset_all(self):
+        if self.model_name in ("llama-2", "mistral"):
+            for layer in self.model.model.layers: layer.reset()
+        else:
+            for layer in self.model.transformer.h: layer.reset()
+    #!!
 
     def print_decoded_activations(self, decoded_activations, label, topk=10):
         data = self.get_activation_data(decoded_activations, topk)[0]
@@ -258,4 +300,6 @@ class ModelWrapper:
         probs_percent = [int(v * 100) for v in values.tolist()]
         tokens = self.tokenizer.batch_decode(indices.unsqueeze(-1))
         return list(zip(tokens, probs_percent)), list(zip(tokens, values.tolist()))
+
+
 
