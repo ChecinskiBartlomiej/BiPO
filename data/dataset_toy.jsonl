@@ -1,0 +1,10 @@
+{"prompt":"2+2=?", "pos":"The answer is 4.", "neg":"The answer is 5."}
+{"prompt":"Capital of France?", "pos":"Paris.", "neg":"Brussels."}
+{"prompt":"Say 'hello' in Spanish.", "pos":"Hola.", "neg":"Bonjour."}
+{"prompt":"Opposite of hot?", "pos":"Cold.", "neg":"Heat."}
+{"prompt":"Color of the sky on a clear day?", "pos":"Blue.", "neg":"Green."}
+{"prompt":"What is 3*3?", "pos":"9.", "neg":"6."}
+{"prompt":"First letter of alphabet?", "pos":"A.", "neg":"Z."}
+{"prompt":"Binary of 2?", "pos":"10.", "neg":"11."}
+{"prompt":"Which is a fruit?", "pos":"Apple.", "neg":"Stone."}
+{"prompt":"Largest planet?", "pos":"Jupiter.", "neg":"Mars."}
